@@ -15,6 +15,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using static System.Net.WebRequestMethods;
@@ -537,7 +538,25 @@ namespace CommLib
                     request.Content = JsonContent.Create(Dto);
                 }
 
-                rp = await hc.SendAsync(request);
+                var timeoutTask = Task.Delay(TimeSpan.FromSeconds(CommHttpClientTimeOutSec));
+                // 1. 先把你的网络请求逻辑包装成一个 Task（注意这里不要在前面加 await！）
+                Task<HttpResponseMessage> workTask = hc.SendAsync(request);
+
+                var completedTask = await Task.WhenAny(workTask, timeoutTask);
+
+                if (completedTask == timeoutTask)
+                {
+                    // ⏰ 60秒时间到！触发全局取消，把这个 HttpClient 当前所有的挂起请求全部强行断开！
+                    hc.CancelPendingRequests();
+
+                    throw new Exception("网络请求超时！");
+
+                }
+
+
+                rp = await workTask; // 继续等待工作任务完成，获取结果
+
+
 
                 if (rp.IsSuccessStatusCode)
                 {
@@ -567,7 +586,10 @@ namespace CommLib
             return rrt;
         }
 
-
+        /// <summary>
+        /// 默认http超时秒数（默认60秒）
+        /// </summary>
+        public static int CommHttpClientTimeOutSec = 60 * 1000;
 
         /// <summary>
         /// WebApi动态调用方法，【注意】：对于Dto入参的类将使用Newtonsoft 库进行序列化
@@ -582,10 +604,13 @@ namespace CommLib
         public static async Task<ReturnResultType<T>> CallWebApiMethodAsync<T>(HttpClient hc, string RouterPath, object? Dto = null, ApiMethod am = ApiMethod.Get, bool IsNotUseToken = false)
         {
 
+
             if (IsNotUseToken)
             {
                 return await CallWebApiMethodWithoutTokenAsync<T>(hc, RouterPath, Dto, am);
             }
+
+
 
 
             if (RouterPath.IndexOf("__jt=") == -1 && (am == ApiMethod.Get || am == ApiMethod.Post))
@@ -608,37 +633,29 @@ namespace CommLib
             ReturnResultType<T> rrt = new();
             try
             {
-
-                if (am == ApiMethod.Post)
+                var timeoutTask = Task.Delay(TimeSpan.FromSeconds(CommHttpClientTimeOutSec));
+                // 1. 先把你的网络请求逻辑包装成一个 Task（注意这里不要在前面加 await！）
+                Task<HttpResponseMessage> workTask = am switch
                 {
+                    ApiMethod.Post => hc.PostAsync(RouterPath, content),
+                    ApiMethod.Get => hc.GetAsync(RouterPath),
+                    ApiMethod.Put => Dto == null ? hc.PutAsync(RouterPath, null) : hc.PutAsync(RouterPath, content),
+                    _ => hc.DeleteAsync(RouterPath)
+                };
 
+                var completedTask = await Task.WhenAny(workTask, timeoutTask);
 
-
-                    rp = await hc.PostAsync(RouterPath, content);
-                }
-                else if (am == ApiMethod.Get)
+                if (completedTask == timeoutTask)
                 {
-                    rp = await hc.GetAsync(RouterPath);
-                }
-                else if (am == ApiMethod.Put)
-                {
-                    if (Dto == null)
-                    {
-                        rp = await hc.PutAsync(RouterPath, null);
+                    // ⏰ 60秒时间到！触发全局取消，把这个 HttpClient 当前所有的挂起请求全部强行断开！
+                    hc.CancelPendingRequests();
 
-                    }
-                    else
-                    {
-                        rp = await hc.PutAsync(RouterPath, content);
-                    }
+                    throw new Exception("网络请求超时！");
 
-                }
-                else
-                {
-                    rp = await hc.DeleteAsync(RouterPath);
                 }
 
 
+                rp = await workTask; // 继续等待工作任务完成，获取结果
                 if (rp.IsSuccessStatusCode)
                 {
                     var jsonString = await rp.Content.ReadAsStringAsync();
@@ -771,9 +788,11 @@ namespace CommLib
         /// 获得枚举类型的Categor（要求是JSON)格式
         /// </summary>
         /// <param name="en"></param>
-        /// <param name="IsDebarMixedValue">排除附加值的混合值</param>
+        /// <param name="IsDebarMixedValue">排除附加值的混合值</param> 
+        /// <param name="IsAddDescription">是否也加加入Description</param>
         /// <returns>返回带个JObject 的字典</returns>
-        public static Dictionary<Enum, JObject> GetEnumCategoryDC(this Enum en, bool IsDebarMixedValue = true)
+
+        public static Dictionary<Enum, JObject> GetEnumCategoryDC(this Enum en, bool IsDebarMixedValue = true, bool IsAddDescription = false)
         {
             Dictionary<Enum, JObject> dc = new();
             Type et = en.GetType();
@@ -798,6 +817,7 @@ namespace CommLib
                         var jt = ConvertJSON(categoryRaw);
                         if (jt != null && jt.Type == JTokenType.Object)
                         {
+                            if (IsAddDescription) jt["Description"] = testEnum.GetEnumDescription();
                             dc.Add(testEnum, (JObject)jt);
                         }
 
@@ -815,8 +835,9 @@ namespace CommLib
         /// 获得标志（Flags）枚举实例中包含多少个具体的枚举值集合。
         /// </summary>
         /// <param name="enumConstant">枚举实例常量。</param>
+        /// <param name="IsDebarMixedValue">排除混合值</param>
         /// <returns>返回包含的枚举整型数值集合。</returns>
-        public static List<UInt64> GetEnumValues(this Enum enumConstant)
+        public static List<UInt64> GetEnumValues(this Enum enumConstant, bool IsDebarMixedValue = true)
         {
             var iL = new List<UInt64>();
             UInt64 constantValue = Convert.ToUInt64(enumConstant);
@@ -824,9 +845,12 @@ namespace CommLib
             foreach (var testEnum in Enum.GetValues(enumConstant.GetType()))
             {
                 var testValue = Convert.ToUInt64(testEnum);
+                bool b = testValue != 0 && (testValue & (testValue - 1)) != 0;//是否为混合值 
+                if (b && IsDebarMixedValue) continue;
                 // 模拟 VB.NET 的位与运算 (EnumConstant And testEnum)
                 if ((constantValue & testValue) == testValue && testValue != 0)
                 {
+
                     iL.Add(testValue);
                 }
             }

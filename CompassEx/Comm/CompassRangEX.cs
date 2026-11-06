@@ -119,6 +119,8 @@ public class CompassRangEX : IEquatable
         }
     }
 
+
+
     /// <summary>
     /// 计算圆周上两个角度之间的最短弧度差值（夹角）。
     /// </summary>

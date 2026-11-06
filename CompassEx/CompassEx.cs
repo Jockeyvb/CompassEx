@@ -121,8 +121,21 @@ namespace CompassEx
 
 
 
+        /// <summary>
+        /// 开禧28宿字典缓存
+        /// </summary>
+        public static readonly Dictionary<CompassRangEX, Star28> Star28KaiXis = Star28.GetAllStar28sDC(CStar28Type.KaiXi);
 
-        private static Dictionary<CompassObjType, Dictionary<CompassRangEX, object>> _CompassObjsDC = default!;
+        /// <summary>
+        /// 时宪28宿字典缓存
+        /// </summary>
+        public static readonly Dictionary<CompassRangEX, Star28> Star28ShiXians = Star28.GetAllStar28sDC(CStar28Type.ShiXian);
+
+        /// <summary>
+        /// 28宿现代天文偏移度数层字典(非开禧度）（跟随当年动态自动调整)
+        /// </summary>
+        public static readonly Dictionary<CompassRangEX, Star28> Star28NowYears = Star28.GetAllStar28sDC(CStar28Type.NowYear);
+
 
 
         #endregion

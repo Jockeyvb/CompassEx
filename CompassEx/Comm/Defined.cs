@@ -175,11 +175,6 @@ namespace CompassEx.Comm
         SHill = RSkyStar24 * 2,
 
 
-        /// <summary>
-        /// 二十八星宿
-        /// </summary>
-        [Description("二十八星宿"), Category("{level:800, group: '星宿,三合,三元'}")]
-        Star28 = SHill * 2,
 
 
 
@@ -187,7 +182,7 @@ namespace CompassEx.Comm
         /// 天盘六十四卦卦运
         /// </summary>
         [Description("天盘六十四卦卦运"), Category("{TargetTypeName:'GuaClass',level:720, group: '六十四卦,三元',LayerHeight:30,FontSize:25,TextScaleX:1.5,TextPropRef:'$this.GuaFate;'}")]
-        BeforeGuaFate = Star28 * 2,
+        BeforeGuaFate = SHill * 2,
 
         /// <summary>
         /// 天盘六十四卦384爻
@@ -338,6 +333,33 @@ namespace CompassEx.Comm
 
         [Description("天盘120分金"), Category("{TargetTypeName:'FenJin120',level:510, group:'三合' ,LayerHeight:60,FontSize1:25,AutoEnter:true,TextPropRef:'$this.IsGood?$this.Name:\"\";' }")]
         SFenJin120 = RFenJin120 * 2,
+
+
+
+
+        /// <summary>
+        /// 二十八星宿(开禧度)
+        /// </summary>
+        [Description("二十八星宿(开禧度)"), Category("{level:800, group: '星宿,三合,三元'}")]
+        Star28 = SFenJin120 * 2,
+
+        /// <summary>
+        /// 二十八星宿(当年度)
+        /// </summary>
+        [Description("二十八星宿(当年度)"), Category("{level:830, group: '星宿,三合,三元',LayerHeight:30,FontSize:25,TextPropRef:'$this.DisplayText;' ,BoldPropRef:'$this.CRangeDegree.AngleRangeValue()<5?true:false;' }")]
+        Star28NowYear = Star28 * 2,
+
+        /// <summary>
+        /// 二十八星宿(开禧度)
+        /// </summary>
+        [Description("二十八星宿(开禧度)"), Category("{level:820, group: '星宿,三合',LayerHeight:30,FontSize:25,TextPropRef:'$this.DisplayText;'  ,BoldPropRef:'$this.CRangeDegree.AngleRangeValue()<5?true:false;' }")]
+        Star28KaiXi = Star28NowYear * 2,
+
+        /// <summary>
+        /// 二十八星宿(时宪度)
+        /// </summary>
+        [Description("二十八星宿(时宪度)"), Category("{level:810, group: '星宿,三元',LayerHeight:30,FontSize:25,TextPropRef:'$this.DisplayText;'  ,BoldPropRef:'$this.CRangeDegree.AngleRangeValue()<5?true:false;' }")]
+        Star28ShiXian = Star28KaiXi * 2,
 
 
 

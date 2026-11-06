@@ -154,6 +154,15 @@ public static class CompassObjsManager
 
 
 
+
+                       new CompassObjsProvider<Star28>  { ObjType = CompassObjType.Star28NowYear  , Dictionary = CompassEx.Star28NowYears },
+
+
+                   new CompassObjsProvider<Star28>  { ObjType = CompassObjType.Star28KaiXi  , Dictionary = CompassEx.Star28KaiXis },
+
+                       new CompassObjsProvider<Star28>  { ObjType = CompassObjType.Star28ShiXian  , Dictionary = CompassEx.Star28ShiXians },
+
+
     };
 
 

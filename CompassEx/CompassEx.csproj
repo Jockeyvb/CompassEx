@@ -40,6 +40,8 @@
 
   <ItemGroup>
   
+    <PackageReference Include="AASharp" Version="2.12.1" />
+  
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="tyme4net" Version="1.5.0" />
   </ItemGroup>

@@ -25,8 +25,11 @@ using static CommLib.Assist.JsonEx;
 
 namespace CompassEx.Gua;
 
+
+
+
 /// <summary>
-/// 卦数合类型
+/// 六爻卦数合类型
 /// </summary>
 public enum GuaFitType
 {
@@ -384,6 +387,11 @@ public class GuaClass : IEquatable<GuaClass>
             }
         }
     }
+
+    /// <summary>
+    /// 卦运数值
+    /// </summary>
+    [JsonIgnore] public int GuaFateNumValue { get => GuaFateNames.IndexOf(this.GuaFate) + 1; }
 
     /// <summary>
     /// 获取当前六爻卦的下卦（又称内卦、贞卦），为三爻卦结构。
