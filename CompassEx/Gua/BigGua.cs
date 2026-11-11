@@ -50,7 +50,7 @@ public enum BigGuaGoodDayType
 {
     None = 0,
 
-    [Description("一卦运纯清"), Category("{Score:180,IsAllMatch:true }")]
+    [Description("一卦纯清"), Category("{Score:180,IsAllMatch:true }")]
     GuaPure = 1,
 
     /// <summary>
@@ -154,18 +154,29 @@ public enum BigGuaGoodDayType
 
 public readonly struct BigGuaFitResult
 {
-    // 直接持有对象的引用
-    public readonly GuaClass SourceGua { get; }
-    public readonly GuaClass TargetGua { get; }
+    /// <summary>
+    /// 源卦
+    /// </summary>
+    public readonly GuaElement SourceGua { get; }
+
+
+    /// <summary>
+    /// 对碰卦
+    /// </summary>
+    public readonly GuaElement TargetGua { get; }
+
+
 
     // 命中的吉课类型
     public readonly BigGuaGoodDayType DayType { get; }
 
 
-    public BigGuaFitResult(GuaClass sourceGua, GuaClass targetGua, BigGuaGoodDayType dayType)
+    public BigGuaFitResult(GuaElement sourceGua, GuaElement targetGua, BigGuaGoodDayType dayType)
     {
         SourceGua = sourceGua;
+
         TargetGua = targetGua;
+
         DayType = dayType;
 
     }
@@ -183,10 +194,10 @@ public readonly struct BigGuaFitResult
         get
         {
             if (DayType == BigGuaGoodDayType.None)
-                return $"{SourceGua.Name} 与 {TargetGua.Name}: 无直接合局";
+                return $"{SourceGua.RoleName}【{SourceGua.Gua.Name}】 与 {TargetGua.RoleName}【{TargetGua.Gua.Name}】: 无直接合局";
 
             var descriptions = DayType.GetEnumDescription();
-            string sInfo = $"{SourceGua.Name} ⟷ {TargetGua.Name} ➔ [{string.Join(", ", descriptions)}]";
+            string sInfo = $"{SourceGua.RoleName}【{SourceGua.Gua.Name}】 ⟷ {TargetGua.RoleName}【{TargetGua.Gua.Name}】 ➔ [{string.Join(", ", descriptions)}]";
             //if (DayType.HasFlag(BigGuaGoodDayType.GuaPure))
             //{
             //    sInfo = $"<span style='color:red;font-weight:bold;'>{BigGuaGoodDayType.GuaPure.GetEnumDescription()}</span>" + sInfo;
@@ -205,6 +216,12 @@ public readonly struct GuaElement
     /// 角色名称（如 "来龙", "坐山", "向首", "日柱" 等）
     /// </summary>
     public readonly string RoleName { get; }
+
+    /// <summary>
+    /// 唯一标识(内存中的标识）
+    /// </summary>
+    public readonly Guid ID = Guid.NewGuid();
+
     /// <summary>
     /// 对应的卦实例
     /// </summary>
@@ -231,19 +248,49 @@ public readonly struct BigGuaEvaluationResult
     // 当前局的所有有效合局明细
     public readonly IReadOnlyList<BigGuaFitResult> PairResults { get; }
 
+    public readonly IReadOnlyList<GuaElement> SourceGuaEles { get; }
+
     // 参与碰撞的总要素数量
     public readonly int ElementCount { get; }
 
-    public BigGuaEvaluationResult(IReadOnlyList<BigGuaFitResult> pairResults, int elementCount)
+    public BigGuaEvaluationResult(IReadOnlyList<BigGuaFitResult> pairResults, IReadOnlyList<GuaElement> souceGEs)
     {
         PairResults = pairResults;
-        ElementCount = elementCount;
+        ElementCount = souceGEs.Count;
+        this.SourceGuaEles = souceGEs;
     }
 
     /// <summary>
     /// 是否包含任何有效的合局
     /// </summary>
-    public bool HasAnyFit => PairResults != null && PairResults.Count > 0;
+    public bool HasAnyFit
+    {
+        get
+        {
+            if (PairResults == null || !PairResults.Any()) return false;
+
+            Dictionary<Guid, bool> dc = new();
+            foreach (var sge in this.SourceGuaEles)
+            {
+                dc[sge.ID] = false;
+
+                foreach (var pg in PairResults)
+                {
+
+                    if ((pg.SourceGua.ID.Equals(sge.ID) || pg.TargetGua.ID.Equals(sge.ID)) && dc[sge.ID] == false)
+                    {
+                        dc[sge.ID] = true;
+                        break;
+                    }
+
+                }
+
+            }
+
+            return !dc.Any(kv => kv.Value == false);//全部有，则为true
+
+        }
+    }
 
     /// <summary>
     /// 全局综合评分或大吉等级判定（可根据业务规则自由扩展）
@@ -351,9 +398,11 @@ public class BigGua : GuaClass
         // 双重循环：实现要素之间的“全排列网状碰撞”（A对B，A对C，B对C...）
         for (int i = 0; i < list.Count; i++)
         {
+
             for (int j = i + 1; j < list.Count; j++)
             {
                 var source = list[i];
+
                 var target = list[j];
 
                 // 调用我们前面设计好的两两对校方法
@@ -363,7 +412,7 @@ public class BigGua : GuaClass
                 if (RS != BigGuaGoodDayType.None)
                 {
 
-                    results.Add(new(source.Gua, target.Gua, RS));
+                    results.Add(new(source, target, RS));
                 }
                 else
                 {
@@ -373,7 +422,7 @@ public class BigGua : GuaClass
         }
 
 
-        return new BigGuaEvaluationResult(results, list.Count);
+        return new BigGuaEvaluationResult(results, list);
     }
 
 
@@ -392,7 +441,8 @@ public class BigGua : GuaClass
         GuaFitType gft;
         var ftdc = FindType.GetEnumDict();
         int GuaQiSum = g1.GuaQi.GuaQiNumber + g2.GuaQi.GuaQiNumber;
-        int GuaFateSum = GuaFateNames.IndexOf(g1.GuaFate) + 1 + GuaFateNames.IndexOf(g2.GuaFate) + 1;
+        int GuaFateSum = g1.GuaFateNumValue + g2.GuaFateNumValue;
+
         //   List<string> sCN = ftdc.Keys.ToList();
         if (ftdc.Keys.Any(x => x.IndexOf("卦气") > -1))
         {
@@ -469,18 +519,27 @@ public class BigGua : GuaClass
             {
                 RS = RS | BigGuaGoodDayType.GuaFatePure;
             }
+
+            if (g1.IsGuaFateExchange(g2)) //卦运相通
+            {
+                RS = RS | BigGuaGoodDayType.GuaFateXiangTong;
+            }
+
         }
 
 
         //=======================获得卦运合==============================
 
-        if (RS.HasFlag(BigGuaGoodDayType.GuaQiPure) && RS.HasFlag(BigGuaGoodDayType.GuaFatePure))
-        {
-            RS = RS | BigGuaGoodDayType.GuaPure; //一卦纯清
-        }
 
 
         var ms = RS & FindType;
+
+
+        if (g1.GuaFate == g2.GuaFate && g1.GuaQi.GuaQiNumber == g2.GuaQi.GuaQiNumber)
+        {
+            ms = ms | BigGuaGoodDayType.GuaPure; //一卦纯清
+        }
+
 
         return ms;//过虑值 
     }

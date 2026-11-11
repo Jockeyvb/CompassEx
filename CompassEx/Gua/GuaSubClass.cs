@@ -247,6 +247,7 @@ namespace CompassEx.Gua
         /// 获取当前经卦在家族代际中所对应的传统易学伦理名称（如：“父”、“母”、“长男”、“少女”）。
         /// </summary>
         /// <value>符合《说卦传》经典人伦隐喻的中文分类字符串。</value>
+        [JsonIgnore]
         public string GuaSubReluName { get { return BeforeGuaSubReluNames[this.BeforeGuaIndex]; } }
 
         /// <summary>
@@ -278,7 +279,7 @@ namespace CompassEx.Gua
         /// 获取当前经卦在自然界中模拟构成的核心物象/属性名称（如：“天”、“地”、“雷”、“风”）。
         /// </summary>
         /// <value>代表经八卦自然物象的单字名称。</value>
-        public string AttrName { get { return BeforeGuaSubAttrNames[this.BeforeGuaIndex]; } }
+        [JsonIgnore] public string AttrName { get { return BeforeGuaSubAttrNames[this.BeforeGuaIndex]; } }
 
         /// <summary>
         /// 获取当前单卦所属的易学核心五行实体对象。
@@ -313,13 +314,13 @@ namespace CompassEx.Gua
         /// 依据当前单卦名称，在三元地理（天盘）后天罗盘圈层中动态匹配并返回其所管辖的周天度数范围对象。
         /// </summary>
         /// <value>动态调用 <see cref="CompassEx.GetAfterGuaSubDegree(GuaSubClass)"/>，返回其专属的 <see cref="CompassRangEX"/> 后天周天空间物理边界。</value>
-        public CompassRangEX CAfterRangeDegree { get { return CompassEx.GetAfterGuaSubDegree(this.Name); } }
+        [JsonIgnore] public CompassRangEX CAfterRangeDegree { get { return CompassEx.GetAfterGuaSubDegree(this.Name); } }
 
         /// <summary>
         /// 依据当前单卦名称，在三元地理（地盘）伏羲先天罗盘方圆图圈层中动态匹配并返回其所管辖的周天度数范围对象。
         /// </summary>
         /// <value>动态调用 <see cref="CompassEx.GetBeforGuaSubDegree(GuaSubClass)"/>，返回其专属的 <see cref="CompassRangEX"/> 先天周天空间物理边界。</value>
-        public CompassRangEX CBeforRangeDegree { get { return CompassEx.GetBeforGuaSubDegree(this.Name); } }
+        [JsonIgnore] public CompassRangEX CBeforRangeDegree { get { return CompassEx.GetBeforGuaSubDegree(this.Name); } }
 
         #endregion
 
@@ -379,7 +380,7 @@ namespace CompassEx.Gua
         /// 获取后天八卦中包含的所有正针 24 山罗盘度数映射集合。
         /// </summary>
         /// <returns>返回一个字典，键为经卦管辖的度数范围 <see cref="CompassRangEX"/>，值为对应的 24 山山向对象 <see cref="CHill"/>。</returns>        
-        public Dictionary<CompassRangEX, CHill> GetC24Hills()
+        public Dictionary<CompassRangEX, CHill> GetC24Hills(HillType HT = HillType.CHill, HillYinYangType HillYinYangType = HillYinYangType.C3H)
         {
             Dictionary<CompassRangEX, CHill> dc = new Dictionary<CompassRangEX, CHill>();
             CompassRangEX CRE = this.CAfterRangeDegree;
@@ -388,7 +389,7 @@ namespace CompassEx.Gua
                 CompassRangEX range = CompassEx.Get24HillDegree(sN);
                 if (CRE.IsInRange(range.Start))
                 {
-                    CHill hill = new CHill(sN);
+                    CHill hill = new CHill(sN, HT, HillYinYangType);
                     dc.Add(range, hill);
                 }
             }

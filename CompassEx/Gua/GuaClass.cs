@@ -27,7 +27,6 @@ namespace CompassEx.Gua;
 
 
 
-
 /// <summary>
 /// 六爻卦数合类型
 /// </summary>
@@ -178,7 +177,6 @@ public class GuaClass : IEquatable<GuaClass>
     #endregion
 
     #region 属性
-
 
 
 
@@ -837,6 +835,21 @@ public class GuaClass : IEquatable<GuaClass>
         }
 
         return GuaFitType.None;
+    }
+
+    /// <summary>
+    /// 是否卦运相通
+    /// </summary>
+    /// <param name="TargetGua"></param>
+    /// <returns></returns>
+    public bool IsGuaFateExchange(GuaClass TargetGua)
+    {
+        //  return GetExchangeGua().GuaFate == TargetGua.GuaFate || TargetGua.GetExchangeGua().GuaFate == this.GuaFate;
+        string[] Fates = ["一三一", "二四二", "六八六", "七九七"];
+        string sf = this.GuaFate + TargetGua.GuaFate;
+
+        return Fates.Any(x => x.IndexOf(sf) > -1);
+
     }
 
 

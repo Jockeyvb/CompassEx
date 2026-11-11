@@ -164,6 +164,7 @@ namespace CompassEx.Comm
         /// <returns>如果指定的对象与当前对象相等，则为 <c>true</c>；否则为 <c>false</c>。</returns>
         public override bool Equals(object obj)
         {
+            if (obj == null) return false;
             return Equals(obj as AreaDirection);
         }
 

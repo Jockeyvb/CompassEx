@@ -277,8 +277,8 @@ namespace CompassEx
         /// </remarks>
         public static CompassRangEX Get24HillDegree(string HillName, HillType ht = HillType.CHill)
         {
-            double baseDegree = 337.5;
-            Console.WriteLine($"Get24HillDegree called: CHillDegree={CHillDegree}, Name={HillName}, ht={ht}");
+            double baseDegree = 337.5; //壬山起始(正针)
+            //  Console.WriteLine($"Get24HillDegree called: CHillDegree={CHillDegree}, Name={HillName}, ht={ht}");
             // 1. 根据盘层计算基准偏移
             if (ht == HillType.SHill)      // 天盘缝针顺偏7.5度
             {
