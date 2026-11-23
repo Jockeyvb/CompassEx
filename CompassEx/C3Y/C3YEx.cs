@@ -15,9 +15,11 @@ using CompassEx.C3Y;
 using CompassEx.Comm;
 using CompassEx.Gua;
 using Newtonsoft.Json;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 
 namespace CompassEx;
 
@@ -340,8 +342,55 @@ public class C3YEx : CompassEx
     /// </summary>
     public static readonly IReadOnlyDictionary<CompassRangEX, CGuaYao> CGuaAfterYaos = CGuaYao.GetAllCGuaYaos(CGuaType.AfterGau);
 
+    /// <summary>
+    /// 一至九运的九宫飞星所有角度的数据（包括下卦与替卦)
+    /// </summary>
+    /// <returns></returns>
+    public static readonly IReadOnlyList<Lazy<IReadOnlyDictionary<CompassRangEX, FlyStarAreaCompass>>> FlyStarAreaCompassAllFates =
+    CreateLazyAllFates();
+
+
+    /// <summary>
+    /// 获得当前元运九宫飞星数据（包括下卦与替卦)
+    /// </summary>
+    public static readonly IReadOnlyDictionary<CompassRangEX, FlyStarAreaCompass> FlyStarAreaCompassNowFates = FlyStarAreaCompassAllFates[FlyStar.GetNowFate() - 1].Value;
+
+
+    /// <summary>
+    /// 获得八元运九宫飞星数据（包括下卦与替卦)
+    /// </summary>
+    public static readonly IReadOnlyDictionary<CompassRangEX, FlyStarAreaCompass> FlyStarAreaCompass8Fates = FlyStarAreaCompassAllFates[7].Value;
 
 
 
+    /// <summary>
+    /// 获得八元运九宫飞星数据（包括下卦与替卦)
+    /// </summary>
+    public static readonly IReadOnlyDictionary<CompassRangEX, FlyStarAreaCompass> FlyStarAreaCompass7Fates = FlyStarAreaCompassAllFates[6].Value;
+
+
+
+
+    /// <summary>
+    /// 获得1-9运的九宫飞星数据(使用Lazy惰性初始化）
+    /// 数据量是（9*24*2*9*3=11664(个单组数据）)
+    /// </summary>
+    /// <returns></returns>
+    private static List<Lazy<IReadOnlyDictionary<CompassRangEX, FlyStarAreaCompass>>> CreateLazyAllFates()
+    {
+
+        var list = new List<Lazy<IReadOnlyDictionary<CompassRangEX, FlyStarAreaCompass>>>(9);
+
+        for (int fate = 1; fate < 10; fate++)
+        {
+            int capturedFate = fate; // 避免闭包捕获循环变量 i 导致全部变成 10
+
+            list.Add(new Lazy<IReadOnlyDictionary<CompassRangEX, FlyStarAreaCompass>>(
+                () => FlyStarAreaCompass.GetAllFlayStarAreaCompassByCHill(capturedFate)));
+
+        }
+
+        return list;
+    }
 
 }

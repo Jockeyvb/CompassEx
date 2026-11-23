@@ -190,13 +190,26 @@ public class CompassRangEX : IEquatable
         return CompassObjsManager.GetCompassObjByDegree(this.Start, this.End, ot);
     }
 
-
+    /// <summary>
+    /// 取角度中线
+    /// </summary>
+    /// <param name="start"></param>
+    /// <param name="end"></param>
+    /// <returns></returns>
     public static double MidAngle(double start, double end)
     {
         if (end <= start) end += 360;
         return ((start + end) / 2.0) % 360;
     }
 
+    /// <summary>
+    /// 取角度中线
+    /// </summary>
+    /// <returns></returns>
+    public double MidAngle()
+    {
+        return MidAngle(this.Start, this.End);
+    }
 
     private const double Epsilon = 1e-9;
 

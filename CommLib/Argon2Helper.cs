@@ -48,30 +48,43 @@ public class Argon2Helper
     /// <returns></returns>
     public static bool VerifyPassword(string password, string base64Hash)
     {
-        byte[] hashBytes = Convert.FromBase64String(base64Hash);
-
-        // 提取 Salt (前 16 字节)
-        byte[] salt = new byte[16];
-        Buffer.BlockCopy(hashBytes, 0, salt, 0, 16);
-
-        // 提取原本的 Hash 长度
-        int storedHashLength = hashBytes.Length - 16;
-        byte[] storedHash = new byte[storedHashLength];
-        Buffer.BlockCopy(hashBytes, 16, storedHash, 0, storedHashLength);
-
-        // 重新计算输入密码的哈希
-        using var argon2 = new Argon2id(Encoding.UTF8.GetBytes(password))
+        try
         {
-            Salt = salt,
-            DegreeOfParallelism = 8,
-            Iterations = 4,
-            MemorySize = 65536
-        };
 
-        byte[] computedHash = argon2.GetBytes(storedHashLength);
 
-        // 恒定时间比较（防止时序攻击）
-        return SafeEquals(computedHash, storedHash);
+
+            byte[] hashBytes = Convert.FromBase64String(base64Hash);
+
+            // 提取 Salt (前 16 字节)
+            byte[] salt = new byte[16];
+            Buffer.BlockCopy(hashBytes, 0, salt, 0, 16);
+
+            // 提取原本的 Hash 长度
+            int storedHashLength = hashBytes.Length - 16;
+            byte[] storedHash = new byte[storedHashLength];
+            Buffer.BlockCopy(hashBytes, 16, storedHash, 0, storedHashLength);
+
+            // 重新计算输入密码的哈希
+            using var argon2 = new Argon2id(Encoding.UTF8.GetBytes(password))
+            {
+                Salt = salt,
+                DegreeOfParallelism = 8,
+                Iterations = 4,
+                MemorySize = 65536
+            };
+
+            byte[] computedHash = argon2.GetBytes(storedHashLength);
+
+            // 恒定时间比较（防止时序攻击）
+            return SafeEquals(computedHash, storedHash);
+        }
+        catch (Exception ex)
+        {
+
+            return false;
+        }
+
+
     }
     // 替代 FixedTimeEquals 的安全比较方法（防止时序攻击）
     private static bool SafeEquals(byte[] a, byte[] b)

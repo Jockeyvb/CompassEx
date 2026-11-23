@@ -37,7 +37,7 @@ public interface ICompassObjsRegistry
 }
 
 
-public class CompassObjsProvider<T> : ICompassObjsRegistry where T : class
+public class CompassObjsProvider<T> : ICompassObjsRegistry
 {
 
 
@@ -162,6 +162,18 @@ public static class CompassObjsManager
 
                        new CompassObjsProvider<Star28>  { ObjType = CompassObjType.Star28ShiXian  , Dictionary = CompassEx.Star28ShiXians },
 
+
+                       //===============飞星=====================
+
+                new CompassObjsProvider<FlyStarAreaCompass>  { ObjType = CompassObjType.FlyStarAreaCompass7Fate    , Dictionary = C3YEx.FlyStarAreaCompass7Fates },
+
+
+                new CompassObjsProvider<FlyStarAreaCompass>  { ObjType = CompassObjType.FlyStarAreaCompass8Fate  , Dictionary = C3YEx.FlyStarAreaCompass8Fates },
+
+                 new CompassObjsProvider<FlyStarAreaCompass>  { ObjType = CompassObjType.FlyStarAreaCompassNow  , Dictionary = C3YEx.FlyStarAreaCompassNowFates },
+
+                       
+                     //===============飞星=====================
 
     };
 

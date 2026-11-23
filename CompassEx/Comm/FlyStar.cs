@@ -28,14 +28,222 @@ using tyme.lunar;
 namespace CompassEx.Comm;
 
 
-
-public struct FlyStarCell
+public struct FlyStarAreaCompass
 {
+    /// <summary>
+    /// 罗盘显示的文本
+    /// </summary>
+    public string FlyStarCompassText { get => this.DownGuaArea.FlyStarCompassText; }
+
+
+    /// <summary>
+    /// 获得24山对应的九宫飞星数据（包括下卦与替卦）
+    /// </summary>
+    /// <param name="FateNumber">要获得的元运</param>
+    /// <returns></returns>
+    public static Dictionary<CompassRangEX, FlyStarAreaCompass> GetAllFlayStarAreaCompassByCHill(int FateNumber = 0)
+    {
+        Dictionary<CompassRangEX, FlyStarAreaCompass> dc = new();
+
+        foreach (var kv in C3YEx.C3YCHills)
+        {
+            double ToAngle = (kv.Key.MidAngle() + 180) % 360; //因为是入参数为向24山为坐，所以反转
+
+
+            var fsa = FlyStar.GetFlyStarArea(ToAngle, FateNumber);
+            ToAngle = (kv.Key.Start + 0.1 + 180) % 360; ; //替卦
+            var rfsa = FlyStar.GetFlyStarArea(ToAngle, FateNumber);
+            dc.Add(kv.Key, new FlyStarAreaCompass(fsa, rfsa));
+
+        }
+
+        return dc;
+    }
+
+    /// <summary>
+    /// 画罗盘对像数据获得方法(初始化或反序列化时调用）
+    /// </summary>
+    /// <returns></returns>
+    public string[] GetDrawCompassObjValue()
+    {
+        return this.DownGuaArea.FlyStarAreaTexts;
+    }
+
+    //public string Text { get =>  ); }
+
+
+    /// <summary>
+    /// 罗盘当前度数动态调用返回（下卦与替卦的数据）
+    /// </summary>
+    /// <param name="ToAngle"></param>
+    /// <param name="CompatibleDegree"></param>
+    /// <returns></returns>
+    public string[] GetDrawCompassObjValueByAngle(double ToAngle, double CompatibleDegree = 3)
+    {
+        bool IsReplace = FlyStar.IsReplaceGua(ToAngle, CompatibleDegree);
+        if (!IsReplace)
+        {
+            return this.DownGuaArea.FlyStarAreaTexts;
+        }
+        else
+        {
+            return this.ReplaceGuaArea.FlyStarAreaTexts;
+        }
+
+
+    }
+    public readonly FlyStarArea DownGuaArea { get; init; }
+
+    public readonly FlyStarArea ReplaceGuaArea { get; init; }
+
+    public FlyStarAreaCompass(FlyStarArea downGuaArea, FlyStarArea replaceGuaArea)
+    {
+        this.DownGuaArea = downGuaArea;
+        this.ReplaceGuaArea = replaceGuaArea;
+    }
+
+
+}
+
+
+/// <summary>
+/// 飞星九宫结构
+/// </summary>
+public struct FlyStarArea
+{
+    private string _flyStarCompassText;
+
+    /// <summary>
+    /// 罗盘格式
+    /// </summary>
+    public string FlyStarCompassText
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_flyStarCompassText))
+            {
+                string[] Fate = new string[9];
+                string[] HT = new string[9];
+                for (int i = 0; i < this.FlyStarAreaTexts.Length; i++)
+                {
+                    var sd = FlyStarAreaTexts[i].Split('\n');
+                    Fate[i] = sd[0]; //运星
+                    HT[i] = sd[1];
+
+                }
+                string sp1 = " ";
+                string sp2 = "  ";
+                string sT = Fate[0] + sp2 + Fate[1] + sp2 + Fate[2] + "\n";
+                sT += HT[0] + sp1 + HT[1] + sp1 + HT[2] + "\n";
+
+                sT += Fate[3] + sp2 + Fate[4] + sp2 + Fate[5] + "\n";
+                sT += HT[3] + sp1 + HT[4] + sp1 + HT[5] + "\n";
+                sT += Fate[6] + sp2 + Fate[7] + sp2 + Fate[8] + "\n";
+                sT += HT[6] + sp1 + HT[7] + sp1 + HT[8];
+                _flyStarCompassText = sT;
+            }
+
+            return _flyStarCompassText;
+
+
+        }
+    }
+
+    private string[] _flyStarAreaTexts = default!;
+
+
+    /// <summary>
+    /// 各个宫位的文字
+    /// </summary>
+    public string[] FlyStarAreaTexts
+    {
+        get
+        {
+            if (_flyStarAreaTexts == null)
+            {
+                _flyStarAreaTexts = this.FlyStarCells.Select(x => x.FlyStarAreaText).ToArray();
+            }
+            return _flyStarAreaTexts;
+        }
+    }
 
     /// <summary>
     /// 是否为替卦
     /// </summary>
     public readonly bool IsReplaceGua { get; init; }
+
+    /// <summary>
+    /// 向角度
+    /// </summary>
+    public readonly double ToAngle { get; init; }
+
+    /// <summary>
+    /// 坐山角度
+    /// </summary>
+    public double HillAngle { get => this.ToAngle + 180 % 360; }
+
+    private CHill _ToHill = default!;
+
+    /// <summary>
+    /// 向山
+    /// </summary>
+    [JsonIgnore]
+    public CHill ToHill
+    {
+        get
+        {
+            if (_ToHill == null)
+            {
+                var da = this.ToAngle;
+                _ToHill = C3YEx.C3YCHills.FirstOrDefault(x => x.Key.IsInRange(da)).Value;
+            }
+
+            return _ToHill;
+        }
+    }
+
+
+
+
+    public FlyStarArea(double toAngle, IReadOnlyList<FlyStarCell> fscs, bool isReplaceGua = false)
+    {
+        this.ToAngle = toAngle;
+        this.FlyStarCells = fscs;
+        this.IsReplaceGua = IsReplaceGua;
+    }
+
+
+    private CHill _CHill = default!;
+
+    /// <summary>
+    /// 坐山
+    /// </summary>
+    [JsonIgnore]
+    public CHill CHill
+    {
+        get
+        {
+            if (_CHill == null)
+            {
+                var da = this.HillAngle;
+                _CHill = C3YEx.C3YCHills.FirstOrDefault(x => x.Key.IsInRange(da)).Value;
+            }
+
+            return _CHill;
+        }
+    }
+
+
+    /// <summary>
+    /// 后天八卦9宫飞星集合（运星、山星、向星）
+    /// </summary>
+    public readonly IReadOnlyList<FlyStarCell> FlyStarCells { get; init; }
+
+}
+
+public struct FlyStarCell
+{
+
 
     /// <summary>
     /// 原洛书数数组（按索引，左上为0=4（巽宫）...)
@@ -197,32 +405,70 @@ public class FlyStar
     }
 
     /// <summary>
+    /// 是否为替卦
+    /// </summary>
+    /// <param name="Angle"></param>
+    /// <param name="CompatibleDegree"></param>
+    /// <returns></returns>
+    public static bool IsReplaceGua(double Angle, double CompatibleDegree = 3)
+    {
+
+        CHill C = C3HEx.C3YCHills.Where(x => x.Key.IsInRange(Angle)).Select(kv => kv.Value).FirstOrDefault(); //向山（正针）二十四山所在的位置
+
+        // 4. 安全计算跨 0 度边界的环形区间中点
+        double start = C.CRangeDegree.Start;
+        double end = C.CRangeDegree.End;
+        if (end < start) end += 360; // 如果终点小于起点（说明跨了 0 度，例如 352.5 到 7.5 变成 352.5 到 367.5）
+        double hillCenter = (start + end) / 2.0;
+        hillCenter = hillCenter % 360; // 归一化回 0~360
+
+        // 5. 计算坐山实际度数与该山正中心的环形偏差（处理 0/360 度跨界）
+        double diff = Math.Abs(Angle - hillCenter);
+        if (diff > 180) diff = 360 - diff;
+
+        // 6. 判断是否替卦：偏离正中心超过容差（例如 3 度）即为替卦
+        return diff > CompatibleDegree;
+    }
+
+
+    /// <summary>
+    /// 获得当前远运
+    /// </summary>
+    /// <returns></returns>
+    public static int GetNowFate()
+    {
+
+        return LunarYear.FromYear(DateTime.Now.Year).Twenty.Index + 1; //当前元运 
+
+    }
+
+    /// <summary>
     /// 获得某角度中的玄空飞星的结构（包括替卦）
     /// </summary>
-    /// <param name="Angle">罗盘所在角度</param>
+    /// <param name="ToAngle">罗盘所在角度</param>
     /// <param name="FateNumber">当前运盘</param>
     /// <param name="CompatibleDegree">替卦兼度（若小于这个度数则为替卦）</param>
     /// <param name="SortByCellIndex">是否按九宫后天卦序索引排序(按左上角巽宫索引为0，离宫为1....排列，可便于画图)</param>
     /// <returns></returns>
     /// <exception cref="ArgumentOutOfRangeException"></exception>
-    public static List<FlyStarCell> GetFlyStarCells(double Angle, int FateNumber = 0, double CompatibleDegree = 3, bool SortByCellIndex = true)
+    public static FlyStarArea GetFlyStarArea(double ToAngle, int FateNumber = 0, double CompatibleDegree = 3, bool SortByCellIndex = true)
     {
 
         if (FateNumber < 0 && FateNumber > 9) throw new ArgumentOutOfRangeException($"元运值：【{FateNumber}】只能是0至9，0为当前时间元运");
         if (FateNumber == 0)
         {
-            FateNumber = LunarYear.FromYear(DateTime.Now.Year).Twenty.Index + 1; //相对元运 
+            FateNumber = GetNowFate(); //当前元运 
         }
 
 
         var Fatels = GetFlyStars(FateNumber); //运盘列表
                                               // 1. 规范化输入的向度在 0 ~ 360 之间
-        Angle = (Angle % 360 + 360) % 360;
+        ToAngle = (ToAngle % 360 + 360) % 360;
 
         // 2. 【核心修复】通过向度计算坐山度数，并严格限制在 0 ~ 360 范围内
-        double HillAngle = (Angle + 180) % 360;
+        double HillAngle = (ToAngle + 180) % 360;
 
-        CHill TC = C3HEx.C3YCHills.Where(x => x.Key.IsInRange(Angle)).Select(kv => kv.Value).FirstOrDefault(); //向山（正针）二十四山所在的位置
+        CHill TC = C3HEx.C3YCHills.Where(x => x.Key.IsInRange(ToAngle)).Select(kv => kv.Value).FirstOrDefault(); //向山（正针）二十四山所在的位置
 
         // 3. 获得坐山（正针）二十四山所在的对象
         CHill HC = C3HEx.C3YCHills.Where(x => x.Key.IsInRange(HillAngle)).Select(kv => kv.Value).FirstOrDefault();
@@ -236,25 +482,13 @@ public class FlyStar
         var TCFate = Fatels.FirstOrDefault(x => x.AreaGuaSub.AfterGuaIndex == TGC.AfterGuaIndex); //向山所在运盘的飞星
         int TCenterValue = TCFate.StarValue;
 
-        // 4. 安全计算跨 0 度边界的环形区间中点
-        double start = HC.CRangeDegree.Start;
-        double end = HC.CRangeDegree.End;
-        if (end < start) end += 360; // 如果终点小于起点（说明跨了 0 度，例如 352.5 到 7.5 变成 352.5 到 367.5）
-        double hillCenter = (start + end) / 2.0;
-        hillCenter = hillCenter % 360; // 归一化回 0~360
-
-        // 5. 计算坐山实际度数与该山正中心的环形偏差（处理 0/360 度跨界）
-        double diff = Math.Abs(HillAngle - hillCenter);
-        if (diff > 180) diff = 360 - diff;
-
-        // 6. 判断是否替卦：偏离正中心超过容差（例如 3 度）即为替卦
-        bool IsReplaceGua = diff > CompatibleDegree;
+        bool IsReplace = IsReplaceGua(ToAngle, CompatibleDegree);
 
 
         List<FlyStar> HCLS = default!; //山星列表
         List<FlyStar> TCLS = default!;//向星列表
 
-        if (!IsReplaceGua)//下卦
+        if (!IsReplace)//下卦
         {
 
 
@@ -339,8 +573,6 @@ public class FlyStar
 
             TCLS = GetFlyStars(TCenterValue, Ascing);//获得所有山星的飞星集合
 
-
-
         }
 
 
@@ -349,8 +581,9 @@ public class FlyStar
         List<FlyStarCell> fstcells = new();
         for (int i = 0; i < Fatels.Count; i++)
         {
-            fstcells.Add(new FlyStarCell { FateStar = Fatels[i], HillStar = HCLS[i], ToStar = TCLS[i], IsReplaceGua = IsReplaceGua });
+            fstcells.Add(new FlyStarCell { FateStar = Fatels[i], HillStar = HCLS[i], ToStar = TCLS[i] });
         }
+
         if (SortByCellIndex)//按左上角排列
         {
             List<FlyStarCell> lsn = new();
@@ -362,8 +595,8 @@ public class FlyStar
 
             fstcells = lsn;
         }
-
-        return fstcells;
+        FlyStarArea FSA = new(ToAngle, fstcells, IsReplace);
+        return FSA;
         //  return SortByCellIndex ? fstcells.OrderBy(x => x.FateStar.AreaIndex).ToList() : fstcells;
 
     }

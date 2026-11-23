@@ -181,13 +181,13 @@ namespace CompassEx.Comm
         /// <summary>
         /// 天盘六十四卦卦运
         /// </summary>
-        [Description("天盘六十四卦卦运"), Category("{TargetTypeName:'GuaClass',level:720, group: '六十四卦,三元',LayerHeight:30,FontSize:25,TextScaleX:1.5,TextPropRef:'$this.GuaFate;'}")]
+        [Description("天盘六十四卦卦运"), Category("{TargetTypeName:'GuaClass',level:720, group: '六十四卦,三元',LayerHeight:30,FontSize:25,TextScaleX:1.5,TextPropRef:'$this.GuaFate;',TextColor:'#ffff0000',Bold:true}")]
         BeforeGuaFate = SHill * 2,
 
         /// <summary>
         /// 天盘六十四卦384爻
         /// </summary>
-        [Description("天盘六十四卦384爻"), Category("{TargetTypeName:'CGuaYao',level:725, group: '六十四卦,三元',LayerHeight:30,FontSize:18,TextPropRef:'$this.ShortName;'}")]
+        [Description("天盘六十四卦384爻"), Category("{TargetTypeName:'CGuaYao',level:725, group: '六十四卦,三元',LayerHeight:30,FontSize:16,TextPropRef:'$this.ShortName;'}")]
         CGuaBeforeYao = BeforeGuaFate * 2,
 
         /// <summary>
@@ -216,14 +216,14 @@ namespace CompassEx.Comm
         /// <summary>
         /// 地盘六十四卦卦运
         /// </summary>
-        [Description("地盘六十四卦卦运"), Category("{TargetTypeName:'GuaClass',level:620, group: '六十四卦,三元',LayerHeight:30,FontSize:25,TextScaleX:1.5,TextPropRef:'$this.GuaFate;'}")]
+        [Description("地盘六十四卦卦运"), Category("{TargetTypeName:'GuaClass',level:620, group: '六十四卦,三元',LayerHeight:30,FontSize:25,TextScaleX:1.5,TextPropRef:'$this.GuaFate;' ,TextColor:'#ffff0000',Bold:true}")]
         AfterGuaFate = BeforeGuaQi * 2,
 
 
         /// <summary>
         /// 地盘六十四卦384爻
         /// </summary>
-        [Description("地盘六十四卦384爻"), Category("{TargetTypeName:'CGuaYao',level:625, group: '六十四卦,三元',LayerHeight:30,FontSize:18,TextPropRef:'$this.ShortName;'}")]
+        [Description("地盘六十四卦384爻"), Category("{TargetTypeName:'CGuaYao',level:625, group: '六十四卦,三元',LayerHeight:30,FontSize:16,TextPropRef:'$this.ShortName;'}")]
         CGuaAfterYao = AfterGuaFate * 2,
 
 
@@ -361,6 +361,25 @@ namespace CompassEx.Comm
         [Description("二十八星宿(时宪度)"), Category("{level:810, group: '星宿,三元',LayerHeight:30,FontSize:25,TextPropRef:'$this.DisplayText;'  ,BoldPropRef:'$this.CRangeDegree.AngleRangeValue()<5?true:false;' }")]
         Star28ShiXian = Star28KaiXi * 2,
 
+
+        /// <summary>
+        /// 七运飞星(包括下卦和替卦)动态层
+        /// </summary>
+        [Description("七运飞星"), Category("{level:640, group: '飞星,三元',LayerHeight:100,FontSize:13 , Bold:true , IsDynamicSelectObj:true ,TextScaleX:2.0,DrawLayerObjType:1,TextPropRef:'$this.FlyStarCompassText;' }")]
+        FlyStarAreaCompass7Fate = Star28ShiXian * 2,
+
+
+        /// <summary>
+        /// 八运飞星(包括下卦和替卦)动态层
+        /// </summary>
+        [Description("八运飞星"), Category("{level:641, group: '飞星,三元',LayerHeight:100,FontSize:13,Bold:true , IsDynamicSelectObj:true ,TextScaleX:2.0,DrawLayerObjType:1,TextPropRef:'$this.FlyStarCompassText;' }")]
+        FlyStarAreaCompass8Fate = FlyStarAreaCompass7Fate * 2,
+
+        /// <summary>
+        /// 当前元运飞星(包括下卦和替卦)动态层
+        /// </summary>
+        [Description("当前元运飞星"), Category("{level:645, group: '飞星,三元',LayerHeight:100,FontSize:13 , Bold:true , IsDynamicSelectObj:true ,TextScaleX:2.0,DrawLayerObjType:1,TextPropRef:'$this.FlyStarCompassText;' }")]
+        FlyStarAreaCompassNow = FlyStarAreaCompass8Fate * 2,
 
 
 

@@ -26,6 +26,58 @@ namespace CommLib
     {
 
         /// <summary>
+        /// 扩展类属性是否修改过
+        /// </summary>
+        /// <param name="obj">原对象</param>
+        /// <param name="Target">目标对象</param>
+        /// <param name="ignorePropertyNames">要忽略的属性，比如主键、不需要对比的</param>
+        /// <returns></returns>
+        public static bool ObjectHasChanged(this object obj, object Target, params string[] ignorePropertyNames)
+        {
+            return GetObjectDiff<object>(obj, Target, ignorePropertyNames).HasChanged;
+        }
+
+        /// <summary>
+        /// 普通POCO类对比，找出改动的属性
+        /// </summary>
+        /// <param name="source">原始对象</param>
+        /// <param name="target">修改后的对象</param>
+        /// <param name="ignorePropertyNames">要忽略的属性，比如主键、不需要对比的</param>
+        /// <returns>(是否有改动, 改动属性名集合)</returns>
+        public static (bool HasChanged, List<string> ChangedProperties) GetObjectDiff<T>(T source, T target, params string[] ignorePropertyNames)
+        {
+            if (source == null && target == null) return (false, new List<string>());
+            if (source == null || target == null) return (true, new List<string> { "[对象为null]" });
+
+            var changed = new List<string>();
+            var ignore = new HashSet<string>(ignorePropertyNames);
+
+            PropertyInfo[] props = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+            foreach (var p in props)
+            {
+                if (!p.CanRead || ignore.Contains(p.Name)) continue;
+
+                object val1 = p.GetValue(source);
+                object val2 = p.GetValue(target);
+
+                if (!Equals(val1, val2))
+                {
+                    changed.Add(p.Name);
+                }
+            }
+            return (changed.Count > 0, changed);
+        }
+
+
+        public static string Join(this List<string> ls, string SplitString = " ")
+        {
+            return string.Join(SplitString, ls);
+
+
+        }
+
+
+        /// <summary>
         /// 判断是否为数值类型（包含基础数值及其可空形式）
         /// </summary>
         public static bool IsNumericType(Type type)
@@ -507,6 +559,28 @@ namespace CommLib
             };
         }
 
+
+        /// <summary>
+        /// 非泛型方法
+        /// </summary>
+        /// <param name="hc"></param>
+        /// <param name="RouterPath"></param>
+        /// <param name="Dto"></param>
+        /// <param name="am"></param>
+        /// <returns></returns>
+        public static async Task<ReturnResultType> CallWebApiMethodWithoutTokenAsync(HttpClient hc, string RouterPath, object? Dto = null, ApiMethod am = ApiMethod.Get)
+        {
+            // 内部直接调用带泛型的方法，然后把结果转换或剥离 T
+            var genericResult = await CallWebApiMethodWithoutTokenAsync<object>(hc, RouterPath, Dto, am);
+
+            return new ReturnResultType
+            {
+                RESULT = genericResult.RESULT,
+                Message = genericResult.Message,
+                // 其他公共属性赋值...
+            };
+        }
+
         /// <summary>
         /// 不需要令牌请求方法
         /// </summary>
@@ -585,6 +659,29 @@ namespace CommLib
 
             return rrt;
         }
+
+        /// <summary>
+        /// 非泛型方法
+        /// </summary>
+        /// <param name="hc"></param>
+        /// <param name="RouterPath"></param>
+        /// <param name="Dto"></param>
+        /// <param name="am"></param>
+        /// <param name="IsNotUseToken"></param>
+        /// <returns></returns>
+        public static async Task<ReturnResultType> CallWebApiMethodAsync(HttpClient hc, string RouterPath, object? Dto = null, ApiMethod am = ApiMethod.Get, bool IsNotUseToken = false)
+        {
+            // 内部直接调用带泛型的方法，然后把结果转换或剥离 T
+            var genericResult = await CallWebApiMethodAsync<object>(hc, RouterPath, Dto, am, IsNotUseToken);
+
+            return new ReturnResultType
+            {
+                RESULT = genericResult.RESULT,
+                Message = genericResult.Message,
+                // 其他公共属性赋值...
+            };
+        }
+
 
         /// <summary>
         /// 默认http超时秒数（默认60秒）
