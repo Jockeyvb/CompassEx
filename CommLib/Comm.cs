@@ -820,7 +820,22 @@ namespace CommLib
             return st;
 
         }
-
+        /// <summary>
+        /// 中文转数字
+        /// </summary>
+        /// <param name="st"></param>
+        /// <returns></returns>
+        /// <exception cref="ArgumentException"></exception>
+        public static int CNNameToNumeric(this string st)
+        {
+            char[] s = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+            int ipos = s.IndexOf(st);
+            if (ipos > -1)
+            {
+                return ipos;
+            }
+            throw new ArgumentException(nameof(st));
+        }
 
         /// <summary>
         /// 数字转在中文数字

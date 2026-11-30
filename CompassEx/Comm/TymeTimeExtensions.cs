@@ -17,6 +17,7 @@ using CompassEx.Gua;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using tyme.culture.nine;
@@ -39,6 +40,44 @@ namespace CompassEx.Comm
     {
 
 
+
+        /// <summary>
+        /// 判断给定公历时刻是否顺飞布宫
+        /// 规则：冬至交节时刻起至夏至前为顺飞（true）；夏至交节时刻起至冬至前为逆飞（false）
+        /// </summary>
+        public static bool IsAscFlyDayHours(this DateTime dt)
+        {
+            int year = dt.Year;
+
+            double currentJd = SolarTime.FromYmdHms(
+                year, dt.Month, dt.Day, dt.Hour, dt.Minute, dt.Second
+            ).GetJulianDay().Day;
+
+            double prevWinterJd = GetTermJDs(year, "冬至");
+            double summerJd = GetTermJDs(year, "夏至");
+            double winterJd = GetTermJDs(year + 1, "冬至");
+
+            //// 临时输出核对：2026-12-23 和 2026-12-24 的 currentJd 应当都大于 2461396.70
+            //System.Diagnostics.Debug.WriteLine(
+            //    $"{dt:yyyy-MM-dd HH:mm} | currentJd={currentJd:F6} | winterJd={winterJd:F6} | >=winter:{currentJd >= winterJd}"
+            //);
+
+            return (currentJd >= prevWinterJd && currentJd < summerJd) || (currentJd >= winterJd);
+        }
+
+
+        /// <summary>
+        /// 获得当年节气的儒略日(double)
+        /// </summary>
+        /// <param name="Year"></param>
+        /// <param name="TermName"></param>
+        /// <returns></returns>
+        public static double GetTermJDs(int Year, string TermName)
+        {
+            var tn = SolarTerm.FromName(Year, TermName);
+            var d = tn.JulianDay.Day;
+            return d;
+        }
 
 
         /// <summary>

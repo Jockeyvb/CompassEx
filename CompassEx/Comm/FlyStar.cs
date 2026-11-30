@@ -13,9 +13,11 @@
 
 using CompassEx.Gua;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Data.Common;
 using System.Diagnostics;
 using System.Drawing;
@@ -28,11 +30,37 @@ using tyme.lunar;
 namespace CompassEx.Comm;
 
 
+/// <summary>
+/// 九宫飞星排盘类型
+/// </summary>
+public enum FlyStarMapType
+{
+    /// <summary>
+    /// 无
+    /// </summary>
+    [Description("无")]
+    None = 0,
+    /// <summary>
+    /// 紫白飞宫
+    /// </summary>
+    [Description("紫白飞宫盘")]
+    SingleFlyStar = 1,
+
+    /// <summary>
+    /// 玄空飞星（罗盘）
+    /// </summary>
+    [Description("玄空飞星盘")]
+    CompassFlyStar = 2
+
+
+}
+
 public struct FlyStarAreaCompass
 {
     /// <summary>
     /// 罗盘显示的文本
     /// </summary>
+    [JsonIgnore]
     public string FlyStarCompassText { get => this.DownGuaArea.FlyStarCompassText; }
 
 
@@ -92,10 +120,23 @@ public struct FlyStarAreaCompass
 
 
     }
+    [JsonIgnore]
     public readonly FlyStarArea DownGuaArea { get; init; }
 
+    [JsonIgnore]
     public readonly FlyStarArea ReplaceGuaArea { get; init; }
 
+    /// <summary>
+    /// 坐山（下卦与替卦一至）
+    /// </summary>
+    [JsonIgnore]
+    public CHill Chill { get => DownGuaArea.CHill; }
+
+    /// <summary>
+    /// 向山（下卦与替卦一至）
+    /// </summary>
+    [JsonIgnore]
+    public CHill ToHill { get => DownGuaArea.ToHill; }
     public FlyStarAreaCompass(FlyStarArea downGuaArea, FlyStarArea replaceGuaArea)
     {
         this.DownGuaArea = downGuaArea;
@@ -116,6 +157,7 @@ public struct FlyStarArea
     /// <summary>
     /// 罗盘格式
     /// </summary>
+    [JsonIgnore]
     public string FlyStarCompassText
     {
         get
@@ -149,12 +191,14 @@ public struct FlyStarArea
         }
     }
 
+    [JsonIgnore]
     private string[] _flyStarAreaTexts = default!;
 
 
     /// <summary>
     /// 各个宫位的文字
     /// </summary>
+    [JsonIgnore]
     public string[] FlyStarAreaTexts
     {
         get
@@ -177,9 +221,32 @@ public struct FlyStarArea
     /// </summary>
     public readonly double ToAngle { get; init; }
 
+
+
+    /// <summary>
+    /// 坐山宫索引
+    /// </summary>
+    [JsonIgnore]
+    public int HillCellIndex
+    {
+        get => this.CHill.InFate5FlyStarCellIndex;
+
+    }
+
+    /// <summary>
+    /// 向宫的索引
+    /// </summary>
+    [JsonIgnore]
+    public int ToCellIndex
+    {
+        get => this.ToHill.InFate5FlyStarCellIndex;
+
+    }
+
     /// <summary>
     /// 坐山角度
     /// </summary>
+    [JsonIgnore]
     public double HillAngle { get => this.ToAngle + 180 % 360; }
 
     private CHill _ToHill = default!;
@@ -210,6 +277,7 @@ public struct FlyStarArea
         this.ToAngle = toAngle;
         this.FlyStarCells = fscs;
         this.IsReplaceGua = IsReplaceGua;
+
     }
 
 
@@ -237,6 +305,7 @@ public struct FlyStarArea
     /// <summary>
     /// 后天八卦9宫飞星集合（运星、山星、向星）
     /// </summary>
+    [JsonIgnore]
     public readonly IReadOnlyList<FlyStarCell> FlyStarCells { get; init; }
 
 }
@@ -581,25 +650,75 @@ public class FlyStar
         List<FlyStarCell> fstcells = new();
         for (int i = 0; i < Fatels.Count; i++)
         {
-            fstcells.Add(new FlyStarCell { FateStar = Fatels[i], HillStar = HCLS[i], ToStar = TCLS[i] });
+            fstcells.Add(new FlyStarCell { FateStar = Fatels[i], HillStar = HCLS[i], ToStar = TCLS[i], GuaHillIndex = HC.YuanLongIndex });
         }
 
         if (SortByCellIndex)//按左上角排列
         {
-            List<FlyStarCell> lsn = new();
-            var CellIndexs = new int[9] { 4, 9, 2, 3, 5, 7, 8, 1, 6 }; //按左上角排列
-            for (int i = 0; i < CellIndexs.Length; i++)
-            {
-                lsn.Add(fstcells.First(x => x.FateStar.AreaIndex + 1 == CellIndexs[i]));
-            }
+            //List<FlyStarCell> lsn = new();
+            //var CellIndexs = new int[9] { 4, 9, 2, 3, 5, 7, 8, 1, 6 }; //按左上角排列
+            //for (int i = 0; i < CellIndexs.Length; i++)
+            //{
+            //    lsn.Add(fstcells.First(x => x.FateStar.AreaIndex + 1 == CellIndexs[i]));
+            //}
 
-            fstcells = lsn;
+            fstcells = SortByCellIndex<FlyStarCell>(fstcells);
         }
         FlyStarArea FSA = new(ToAngle, fstcells, IsReplace);
         return FSA;
         //  return SortByCellIndex ? fstcells.OrderBy(x => x.FateStar.AreaIndex).ToList() : fstcells;
 
     }
+    /// <summary>
+    /// 天心正运(五运）飞星集合
+    /// </summary>
+    public static readonly List<FlyStar> Fate5FlyStars = FlyStar.GetFlyStars(5);
+
+    /// <summary>
+    /// 天心正运(五运）飞星集合，已按宫位排列
+    /// </summary>
+    public static readonly List<FlyStar> Fate5FlyStarsBySort = SortByCellIndex<FlyStar>(Fate5FlyStars);
+    /// <summary>
+    /// 按后天宫位排序：左上为【492】，中左【357】，右下【816】
+    /// 有利于程序排列由0-8 宫位排列
+    /// </summary>
+    /// <typeparam name="T">只支持【FlyStarCell】和【FlyStar】两种类型</typeparam>
+    /// <param name="Sourcels">原数据</param>
+    /// <returns></returns>
+    /// <exception cref="Exception"></exception>
+    public static List<T> SortByCellIndex<T>(List<T> Sourcels)
+    {
+        int[] CellIndexs = { 4, 9, 2, 3, 5, 7, 8, 1, 6 };
+        if (typeof(T) == typeof(FlyStarCell))
+        {
+            var csls = Sourcels.Cast<FlyStarCell>().ToList();
+            // 先建字典，避免循环里反复 First
+            var dict = csls.ToDictionary(x => x.FateStar.AreaIndex + 1);
+
+            var lsc = CellIndexs
+                .Select(idx => dict[idx])
+                .ToList();
+            return (List<T>)(object)lsc;
+        }
+        else if (typeof(T) == typeof(FlyStar))
+        {
+            var csls = Sourcels.Cast<FlyStar>().ToList();
+            // 先建字典，避免循环里反复 First
+            var dict = csls.ToDictionary(x => x.AreaIndex + 1);
+
+            var lsc = CellIndexs
+                .Select(idx => dict[idx])
+                .ToList();
+            return (List<T>)(object)lsc;
+        }
+        else
+        {
+            throw new Exception("只支持【FlyStarCell】和【FlyStar】两种类型");
+        }
+
+
+    }
+
 
 
     //=================中洲派替卦口诀只用13山==============================

@@ -79,7 +79,9 @@ namespace CompassEx.Comm
         /// 获取当前方位的八方名称。
         /// </summary>
         /// <value>方位的字符串名称，例如 "正北"、"中宫" 等。</value>
-        public string? Name { get; private set; }
+        public string Name { get; private set; }
+
+
 
         /// <summary>
         /// 获取当前方位的索引值。

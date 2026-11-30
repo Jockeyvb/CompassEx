@@ -23,7 +23,7 @@ public class MailEventDto
         [Description("注册验证码")]
         SendRegVerifCode = 1,
         /// <summary>
-        /// 登录（忘记密码验证码）
+        /// 登录验证码
         /// </summary>
         [Description("密码验证码")]
         SendLoginVerifCode = 2,
@@ -38,7 +38,13 @@ public class MailEventDto
         /// 修改用户资料验证码
         /// </summary>
         [Description("修改用户资料验证码")]
-        ChangePersonInfo = 8
+        ChangePersonInfo = 8,
+
+        /// <summary>
+        /// 忘记密码
+        /// </summary>
+        [Description("忘记/重置密码")]
+        ForgotOrReset = 16
 
     }
 

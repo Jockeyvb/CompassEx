@@ -5,6 +5,14 @@ using System.Text;
 namespace CommLib.Dto;
 
 
+public enum CheckAccountType
+{
+    LoginName = 0,
+    Tel = 1,
+    EMail = 2
+}
+
+
 /// <summary>
 /// 接收的数据传输对象 (DTO) 示例
 /// </summary>

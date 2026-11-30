@@ -138,6 +138,26 @@ public class CHill : IEquatable<CHill>
 
     #region 属性
 
+    int _InFate5FlyStarCellIndex = -1;
+    /// <summary>
+    /// 在洛书（元旦盘）中所在的飞星宫位（0-8）
+    /// </summary>
+    [JsonIgnore]
+    public int InFate5FlyStarCellIndex
+    {
+        get
+        {
+            if (_InFate5FlyStarCellIndex == -1)
+            {
+                int HValue = this.GetAfterGua().AfterQuantity;
+
+                _InFate5FlyStarCellIndex = FlyStar.Fate5FlyStarsBySort.FindIndex(x => x.StarValue == HValue);
+            }
+
+            return _InFate5FlyStarCellIndex;
+        }
+    }
+
     /// <summary>
     /// 三元龙名称：地、人、天
     /// </summary>
