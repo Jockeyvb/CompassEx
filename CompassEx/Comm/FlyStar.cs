@@ -476,29 +476,52 @@ public class FlyStar
     /// <summary>
     /// 是否为替卦
     /// </summary>
-    /// <param name="Angle"></param>
-    /// <param name="CompatibleDegree"></param>
+    /// <param name="angle"></param>
+    /// <param name="borderThreshold">边界几度内属于替卦</param>
     /// <returns></returns>
-    public static bool IsReplaceGua(double Angle, double CompatibleDegree = 3)
+    public static bool IsReplaceGua(double angle, double borderThreshold = 3.0)
     {
+        double normAngle = NormalizeAngle(angle);
 
-        CHill C = C3HEx.C3YCHills.Where(x => x.Key.IsInRange(Angle)).Select(kv => kv.Value).FirstOrDefault(); //向山（正针）二十四山所在的位置
+        CHill? hill = C3HEx.C3YCHills
+            .Where(x => x.Key.IsInRange(normAngle))
+            .Select(kv => kv.Value)
+            .FirstOrDefault();
 
-        // 4. 安全计算跨 0 度边界的环形区间中点
-        double start = C.CRangeDegree.Start;
-        double end = C.CRangeDegree.End;
-        if (end < start) end += 360; // 如果终点小于起点（说明跨了 0 度，例如 352.5 到 7.5 变成 352.5 到 367.5）
-        double hillCenter = (start + end) / 2.0;
-        hillCenter = hillCenter % 360; // 归一化回 0~360
+        if (hill is null)
+        {
+            throw new ArgumentOutOfRangeException(nameof(angle), $"角度 {angle} 未匹配到二十四山区间。");
+        }
 
-        // 5. 计算坐山实际度数与该山正中心的环形偏差（处理 0/360 度跨界）
-        double diff = Math.Abs(Angle - hillCenter);
-        if (diff > 180) diff = 360 - diff;
+        double start = NormalizeAngle(hill.CRangeDegree.Start);
+        double end = NormalizeAngle(hill.CRangeDegree.End);
+        if (end <= start)
+        {
+            end += 360.0; // 处理跨 0/360° 区间（如子山 352.5° ~ 367.5°）
+        }
 
-        // 6. 判断是否替卦：偏离正中心超过容差（例如 3 度）即为替卦
-        return diff > CompatibleDegree;
+        double halfSpan = (end - start) / 2.0; // 标准为 7.5°
+        double hillCenter = NormalizeAngle((start + end) / 2.0);
+        double diffFromCenter = CircularDiff(normAngle, hillCenter);
+
+        // 距离两山交界线的最小角距
+        double distToBorder = halfSpan - diffFromCenter;
+
+        // 距交界线小于（或小于等于）3° 即为替卦
+        return distToBorder < borderThreshold;
     }
 
+    private static double NormalizeAngle(double deg)
+    {
+        double res = deg % 360.0;
+        return res < 0 ? res + 360.0 : res;
+    }
+
+    private static double CircularDiff(double a, double b)
+    {
+        double diff = Math.Abs(NormalizeAngle(a) - NormalizeAngle(b));
+        return diff > 180.0 ? 360.0 - diff : diff;
+    }
 
     /// <summary>
     /// 获得当前远运
